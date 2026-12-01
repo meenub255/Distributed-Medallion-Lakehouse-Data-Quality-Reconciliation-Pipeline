@@ -1,0 +1,68 @@
+resources:
+  jobs:
+    medallion_lakehouse_job:
+      name: "[${bundle.target}] Medallion Lakehouse & DQ Reconciliation Pipeline"
+      # Serverless compute (STANDARD mode: scheduled nightly batch ETL, cost-optimized)
+      performance_target: STANDARD
+      tags:
+        aidevkit_project: ai-dev-kit
+        architecture: medallion
+        domain: ecommerce
+
+      parameters:
+        - name: catalog
+          default: "${var.catalog}"
+        - name: schema
+          default: "${var.schema}"
+        - name: raw_volume_path
+          default: "${var.raw_volume_path}"
+
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "4"
+            dependencies:
+              - "pyyaml==6.0.2"
+              - "requests==2.32.3"
+
+      schedule:
+        quartz_cron_expression: "0 0 2 * * ?"
+        timezone_id: "UTC"
+        pause_status: PAUSED
+
+      tasks:
+        - task_key: bronze_ingest
+          notebook_task:
+            notebook_path: ../notebooks/01_bronze_ingest.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              schema: "{{job.parameters.schema}}"
+              raw_volume_path: "{{job.parameters.raw_volume_path}}"
+
+        - task_key: silver_transform
+          depends_on:
+            - task_key: bronze_ingest
+          notebook_task:
+            notebook_path: ../notebooks/02_silver_transform.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              schema: "{{job.parameters.schema}}"
+
+        - task_key: gold_publish
+          depends_on:
+            - task_key: silver_transform
+          notebook_task:
+            notebook_path: ../notebooks/03_gold_publish.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              schema: "{{job.parameters.schema}}"
+
+        - task_key: dq_reconciliation
+          depends_on:
+            - task_key: gold_publish
+          notebook_task:
+            notebook_path: ../notebooks/04_dq_reconciliation.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              schema: "{{job.parameters.schema}}"
+

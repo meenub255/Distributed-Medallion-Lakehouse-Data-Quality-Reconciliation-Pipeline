@@ -1,0 +1,41 @@
+# Databricks Declarative Automation Bundle (DAB)
+# Deploy with:
+#   databricks bundle validate -t dev --profile <PROFILE>
+#   databricks bundle deploy -t dev --profile <PROFILE>
+#   databricks bundle run medallion_lakehouse_job -t dev --profile <PROFILE>
+
+bundle:
+  name: medallion-lakehouse-dq
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog target catalog
+    default: main
+  schema:
+    description: Unity Catalog target schema
+    default: ecommerce_lakehouse
+  raw_volume_path:
+    description: Unity Catalog Volume path for raw structured and semi-structured files
+    default: /Volumes/main/ecommerce_lakehouse/raw_landing
+
+targets:
+  dev:
+    default: true
+    mode: development
+    variables:
+      catalog: main
+      schema: ecommerce_lakehouse_dev
+      raw_volume_path: /Volumes/main/ecommerce_lakehouse_dev/raw_landing
+
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: main
+      schema: ecommerce_lakehouse_prod
+      raw_volume_path: /Volumes/main/ecommerce_lakehouse_prod/raw_landing
+

@@ -1,0 +1,29 @@
+pipeline:
+  name: ecommerce_medallion_lakehouse
+  default_currency: USD
+  local_data_root: data
+  warehouse_root: lakehouse_tables
+
+databricks:
+  catalog: main
+  schema: ecommerce_lakehouse
+  raw_volume_path: /Volumes/main/ecommerce_lakehouse/raw_landing
+
+sources:
+  fx_api_url: "https://api.frankfurter.app/latest?from=USD"
+  fallback_fx_rates:
+    USD: 1.0
+    EUR: 0.92
+    GBP: 0.79
+    INR: 84.10
+    CAD: 1.38
+    AUD: 1.53
+
+quality_rules:
+  max_null_pct_warning: 0.05
+  anomaly_zscore_threshold: 2.5
+  anomaly_rolling_window_days: 7
+  revenue_reconciliation_tolerance_usd: 0.05
+  allowed_currencies: ["USD", "EUR", "GBP", "INR", "CAD", "AUD"]
+  allowed_order_statuses: ["COMPLETED", "SHIPPED", "PROCESSING", "CANCELLED"]
+

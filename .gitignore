@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/
+lakehouse_tables/
+reports/
+.databricks/
+dist/
+*.egg-info/
+.DS_Store
+
